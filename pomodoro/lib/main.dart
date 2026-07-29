@@ -166,7 +166,7 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
 
       _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
         if (_segundosRestantes == 0 && _tiempoTrabajo) {
-          _enviarNotificacion('¡Buen trabajo!', 'Te mereces un descanso de 5 minutos.');
+          _enviarNotificacion('¡Buen trabajo!', 'Te mereces un descanso de ${(_factorDeCiclo * 12)%60} minutos.');
           setState((){
             _tiempoTrabajo = false;
             _segundosRestantes = _factorDeCiclo * 12; // Tiempo de descanso
@@ -175,7 +175,7 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
           });
           _guardarDatosUsuario();
         } else if (_segundosRestantes == 0 && !_tiempoTrabajo){
-          _enviarNotificacion('¡Hora de chambear!', 'Vuelve a trabajar por 25 minutos.');
+          _enviarNotificacion('¡Hora de chambear!', 'Vuelve a trabajar por $_factorDeCiclo minutos.');
           setState((){
             _tiempoTrabajo = true;
             _segundosRestantes = _factorDeCiclo * 60; // Tiempo de trabajo
