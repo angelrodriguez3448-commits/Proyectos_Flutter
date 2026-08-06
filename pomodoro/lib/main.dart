@@ -47,12 +47,15 @@ class PomodoroScreen extends StatefulWidget{
 
 class _PomodoroScreenState extends State<PomodoroScreen> {
   Timer? _timer;
-  int _factorDeCiclo = 25;
+  int _factorDeCiclo = 5;
   late int _segundosRestantes;
   bool _tiempoCorriendo = false;
   bool _tiempoTrabajo = true;
   bool _fechasIguales = false;
   Usuario _usuario = Usuario();
+  late DateTime _horaInicio;
+  late DateTime _horaFin;
+  late Duration _comprobacionSeg;
   final DateTime _fechaActual = DateTime.now();
   final Color _colorTrabajo = Color.fromARGB(255, 255, 255, 1);
   final Color _colorTrabajoText = Colors.black87;
@@ -66,6 +69,9 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
     _mostrarNotificaciones();
     _cargarDatosUsuario();
     _segundosRestantes = _factorDeCiclo * 60;
+    _comprobacionSeg = Duration(seconds: _segundosRestantes);
+    _horaInicio = DateTime.now();
+    _horaFin = DateTime.now();
   }
 
   Future<void> _mostrarNotificaciones() async{
@@ -153,6 +159,12 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
     return '$minutosStr:$segundosStr';
   }
 
+  void _configurarCuenta(){
+    _horaInicio = DateTime.now();
+    _horaFin = _horaInicio.add(Duration(seconds: (_segundosRestantes + 2)));
+    _comprobacionSeg = Duration(seconds: _segundosRestantes);
+  }
+
   void _presionarPausa(){
     if(_tiempoCorriendo){
       _timer?.cancel();
@@ -162,17 +174,35 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
     } else{
       setState((){
         _tiempoCorriendo = true;
+        _configurarCuenta();
       });
 
       _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        setState((){
+          _comprobacionSeg = _horaFin.difference(DateTime.now());
+        });
+
+        if(_comprobacionSeg.inSeconds > 0){
+          if(_segundosRestantes > _comprobacionSeg.inSeconds){
+            setState((){
+              _segundosRestantes = _comprobacionSeg.inSeconds;
+            });
+          }
+        }else{
+          setState((){
+            _segundosRestantes = 0;
+          });
+        }
+
         if (_segundosRestantes == 0 && _tiempoTrabajo) {
-          _enviarNotificacion('¡Buen trabajo!', 'Te mereces un descanso de ${(_factorDeCiclo * 12)%60} minutos.');
+          _enviarNotificacion('¡Buen trabajo!', 'Te mereces un descanso de ${(_factorDeCiclo * 12)~/60} minutos.');
           setState((){
             _tiempoTrabajo = false;
             _segundosRestantes = _factorDeCiclo * 12; // Tiempo de descanso
             _usuario.ciclosCompletados++;
             _usuario.fechaUltimoCiclo = _fechaActual;
           });
+          _configurarCuenta();
           _guardarDatosUsuario();
         } else if (_segundosRestantes == 0 && !_tiempoTrabajo){
           _enviarNotificacion('¡Hora de chambear!', 'Vuelve a trabajar por $_factorDeCiclo minutos.');
@@ -180,6 +210,7 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
             _tiempoTrabajo = true;
             _segundosRestantes = _factorDeCiclo * 60; // Tiempo de trabajo
           });
+          _configurarCuenta();
         } else {
           setState(() {
             _segundosRestantes--;
@@ -298,6 +329,10 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
           Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              //Debug
+              /*Text('${_comprobacionSeg.inSeconds}'),
+              Text('${_horaInicio.hour}:${_horaInicio.minute}:${_horaInicio.second}'),
+              Text('${_horaFin.hour}:${_horaFin.minute}:${_horaFin.second}'),*/
 
               Padding(
                 padding: EdgeInsets.all(16.0),
